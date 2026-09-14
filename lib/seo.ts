@@ -17,6 +17,14 @@ const home = pages['/'];
 
 const absoluteUrl = (path = '/') => new URL(path, siteUrl).toString();
 
+/** One 1200x630 social card for the whole site, rendered by scripts/og-card.mjs. */
+const ogImage = {
+  url: absoluteUrl('/seo/home.png'),
+  width: 1200,
+  height: 630,
+  alt: 'Portrait of Ryan Le beside the name, the CrowdStrike role, and ryanle.dev',
+};
+
 /**
  * Builds a page's metadata from its registry entry. Pages pass their own route
  * and nothing else, so a title, canonical and social card can never drift apart
@@ -25,7 +33,6 @@ const absoluteUrl = (path = '/') => new URL(path, siteUrl).toString();
 const metadataFor = (route: PageKey): Metadata => {
   const page = pages[route];
   const canonical = absoluteUrl(route);
-  const ogImage = absoluteUrl(page.ogImage);
 
   return {
     // `absolute` opts out of the layout's `%s | Ryan Le` template: registry
@@ -42,26 +49,14 @@ const metadataFor = (route: PageKey): Metadata => {
       description: page.description,
       siteName,
       locale: 'en_US',
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: page.ogImageAlt,
-        },
-      ],
+      images: [ogImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: page.title,
       description: page.description,
       creator: twitterHandle,
-      images: [
-        {
-          url: ogImage,
-          alt: page.ogImageAlt,
-        },
-      ],
+      images: [ogImage],
     },
   };
 };
@@ -125,26 +120,14 @@ const siteMetadata: Metadata = {
     description: home.description,
     siteName,
     locale: 'en_US',
-    images: [
-      {
-        url: absoluteUrl(home.ogImage),
-        width: 1200,
-        height: 630,
-        alt: home.ogImageAlt,
-      },
-    ],
+    images: [ogImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: home.title,
     description: home.description,
     creator: twitterHandle,
-    images: [
-      {
-        url: absoluteUrl(home.ogImage),
-        alt: home.ogImageAlt,
-      },
-    ],
+    images: [ogImage],
   },
 };
 
@@ -168,17 +151,7 @@ const DESCRIPTION_MAX = 160;
  * a copy problem, not a reason to fail a deploy.
  */
 if (process.env.NODE_ENV === 'development') {
-  const entries = Object.entries(pages);
-
-  // A card reused across routes is almost always an oversight rather than a
-  // choice, so count them up front and flag every route sharing one.
-  const ogImageUsage = entries.reduce<Record<string, string[]>>((usage, [route, page]) => {
-    usage[page.ogImage] = [...(usage[page.ogImage] ?? []), route];
-
-    return usage;
-  }, {});
-
-  const warnings = entries.flatMap(([route, page]) => {
+  const warnings = Object.entries(pages).flatMap(([route, page]) => {
     const issues: string[] = [];
 
     if (page.title.length > TITLE_MAX) {
@@ -193,18 +166,12 @@ if (process.env.NODE_ENV === 'development') {
       issues.push(`description is ${page.description.length} chars (aim for ${DESCRIPTION_MIN}-${DESCRIPTION_MAX}) - will be cut off`);
     }
 
-    if (!existsSync(join(process.cwd(), 'public', page.ogImage))) {
-      issues.push(`ogImage ${page.ogImage} does not exist in public/ - the card will 404`);
-    }
-
-    const sharedWith = (ogImageUsage[page.ogImage] ?? []).filter((other) => other !== route);
-
-    if (sharedWith.length > 0) {
-      issues.push(`ogImage ${page.ogImage} is also used by ${sharedWith.join(', ')}`);
-    }
-
     return issues.map((issue) => `  ${route} - ${issue}`);
   });
+
+  if (!existsSync(join(process.cwd(), 'public', new URL(ogImage.url).pathname))) {
+    warnings.push(`  ${ogImage.url} does not exist in public/ - the social card will 404`);
+  }
 
   if (warnings.length > 0) {
     console.warn(`\n[seo] ${warnings.length} registry warning(s) in lib/pages.ts:\n${warnings.join('\n')}\n`);

@@ -3,26 +3,23 @@ import { chromium } from '@playwright/test';
 import { currentRole, ryanMeetup } from '../lib/profile.ts';
 
 /*
-  Renders the 1200x630 Open Graph cards in public/seo/.
+  Renders the 1200x630 Open Graph card in public/seo/. Every page shares the
+  home card - see lib/seo.ts.
 
   The background - a 55px inset panel with a hairline border, a 72px grid and
   two corner glows - was reverse-engineered from the original design-tool cards.
-  Each route keeps its own hue pair. On top of that sits the text layer: an
-  eyebrow, a headline, one supporting line, the URL, and the portrait with the
-  same dot grid the home hero uses.
+  On top of that sits the text layer: an eyebrow, a headline, one supporting
+  line, the URL, and the portrait with the same dot grid the home hero uses.
 
   Role and Ryan Meetup numbers come from lib/profile.ts, so re-run this whenever
   those change.
 
-  Usage: node --experimental-strip-types scripts/og-card.mjs [route...]
-         (default: every route below)
+  Usage: node --experimental-strip-types scripts/og-card.mjs
 */
 
 // Solved back out of the original PNGs: observed = alpha * hue + (1 - alpha) * #050816.
 const TEAL = '32, 148, 139';
 const BLUE = '42, 131, 179';
-const ROSE = '175, 81, 99';
-const VIOLET = '124, 92, 200';
 
 const TOP_ALPHA = 0.36;
 const BOTTOM_ALPHA = 0.47;
@@ -34,49 +31,13 @@ const CARDS = {
     headline: 'Ryan Le<span class="dot">.</span>',
     line: `${currentRole.title} at ${currentRole.employer} and co&#8209;founder of ${ryanMeetup.name}, based in Brooklyn, NY.`,
   },
-  about: {
-    tl: BLUE, br: ROSE, path: 'about',
-    eyebrow: 'About Ryan Le',
-    headline: 'Engineer, organizer, and builder',
-    line: `UNL software engineering grad. Organizing ${ryanMeetup.name} since ${ryanMeetup.founded}.`,
-  },
-  experience: {
-    tl: TEAL, br: ROSE, path: 'experience',
-    eyebrow: 'Experience',
-    headline: `${currentRole.title} at ${currentRole.employer}`,
-    line: 'Plus American Express, agency work, and running events on the side.',
-  },
-  skills: {
-    tl: BLUE, br: TEAL, path: 'skills',
-    eyebrow: 'Skills',
-    headline: 'React, Next.js, TypeScript, Tailwind',
-    line: 'Product UI systems, agent-assisted development, and creative ops.',
-  },
-  initiatives: {
-    tl: VIOLET, br: TEAL, path: 'initiatives',
-    eyebrow: 'Initiatives',
-    headline: `${ryanMeetup.events} events, ${ryanMeetup.chapters} chapters`,
-    line: `${ryanMeetup.name}, CrowdNeighborhoods, and ${ryanMeetup.pressFeatures} press features so far.`,
-  },
-  projects: {
-    tl: ROSE, br: TEAL, path: 'projects',
-    eyebrow: 'Projects',
-    headline: 'Things I’ve built and shipped',
-    line: 'Product UI, front-end builds, and creative work, with the stack behind each.',
-  },
-  contact: {
-    tl: ROSE, br: BLUE, path: 'contact',
-    eyebrow: 'Contact',
-    headline: 'Let’s work on something',
-    line: 'Freelance, full-time, events, or a creative collab. I read every message.',
-  },
 };
 
 const dataUri = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 const FONT = dataUri('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'font/woff2');
 const PORTRAIT = dataUri('public/profile.png', 'image/png');
 
-const markup = ({ tl, br, path, eyebrow, headline, line }) => `
+const markup = ({ tl, br, path, eyebrow, headline, line, badges }) => `
 <style>
   @font-face { font-family: Inter; src: url(${FONT}) format('woff2'); font-weight: 100 900; }
   html, body { margin: 0; padding: 0; background: #050816; }
@@ -112,6 +73,11 @@ const markup = ({ tl, br, path, eyebrow, headline, line }) => `
   .headline { font-size: ${path ? 60 : 96}px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; margin: 0; }
   .dot { color: rgb(${tl}); filter: brightness(1.45); }
   .line { font-size: 27px; font-weight: 500; line-height: 1.35; color: #cbd5e1; margin: 26px 0 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
+  .badge {
+    font-size: 22px; font-weight: 600; color: #e2e8f0; padding: 6px 16px; border-radius: 999px;
+    background: rgba(${tl}, 0.18); border: 2px solid rgba(${tl}, 0.5);
+  }
   .url { font-size: 30px; font-weight: 700; margin: 36px 0 0; }
   .dots {
     position: absolute; right: 225px; top: 38px; width: 270px; height: 270px;
@@ -133,7 +99,9 @@ const markup = ({ tl, br, path, eyebrow, headline, line }) => `
     <div class="text">
       <p class="eyebrow">${eyebrow}</p>
       <h1 class="headline">${headline}</h1>
-      <p class="line">${line}</p>
+      ${badges
+        ? `<div class="badges">${badges.map((badge) => `<span class="badge">${badge}</span>`).join('')}</div>`
+        : `<p class="line">${line}</p>`}
       <p class="url">ryanle.dev/${path}</p>
     </div>
   </div>
