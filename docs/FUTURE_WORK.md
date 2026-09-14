@@ -26,7 +26,7 @@ cheapest item here and it gates the usefulness of everything else.
 
 ### 2. Add a `slug` field in Contentful
 
-**Blocks: item 4 below.**
+**Blocks: item 3 below.**
 
 Add `slug` (Short text, unique) to the `projects` content type and populate it
 for each project. The API token in this repo is read-only, so Claude cannot add
@@ -35,25 +35,11 @@ the field or backfill the values.
 Deriving slugs from `title` instead was considered and rejected: renaming a
 project would silently change its URL and drop whatever ranking it had.
 
-### 3. Decide whether social cards should carry text
-
-**Nothing is broken; this is a design call.**
-
-All seven cards in `public/seo/` are blank gradients - no title, no name, no
-URL. A link to any page in Slack, LinkedIn or iMessage renders a dark rectangle
-that says nothing about what is being shared. That is a deliberate look, and it
-is consistent, so this is only worth changing if you want previews to carry
-information.
-
-If you do want text, `scripts/og-card.mjs` already renders the whole set from
-markup, so it is a matter of adding a title layer and re-running it, not new
-tooling.
-
 ---
 
 ## Waiting on you first, then Claude
 
-### 4. Give CMS content its own URLs
+### 3. Give CMS content its own URLs
 
 **Largest remaining opportunity. Needs item 2 first.**
 
@@ -77,7 +63,7 @@ Once the `slug` field exists, the build is:
 
 ## Waiting on upstream
 
-### 5. ESLint 10 and TypeScript 7
+### 4. ESLint 10 and TypeScript 7
 
 **Neither of us can move this yet. Re-checked 2026-09-07; both still blocked.**
 
